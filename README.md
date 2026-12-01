@@ -36,6 +36,11 @@ docker compose -f microservices/pentester/docker-compose.yml up -d --build
 docker build -t browser-recon:latest microservices/browser-recon
 docker compose -f microservices/target/docker-compose.yml up -d juice-shop
 
+# 3b. Optional: build and run VulnShop, the custom practice target (http://localhost:8084)
+#     Needs ports 8084 and 3306 free. Details: "Build and run VulnShop" in §5, Step 7.
+docker compose -f vulnshop/docker-compose.yml build
+docker compose -f vulnshop/docker-compose.yml up -d
+
 # 4. Backend dependencies
 py -3.10 -m venv venv
 .\venv\Scripts\Activate.ps1
@@ -49,8 +54,9 @@ python -m uvicorn server.main:app --host 127.0.0.1 --port 8000
 ```
 
 Open **<http://127.0.0.1:8000>**, register an account, and create an assessment
-with the target `http://localhost:8082` (Juice Shop). The first sandbox build
-(step 3) can take 10–20 minutes.
+with the target `http://localhost:8082` (Juice Shop), or `http://localhost:8084`
+if you built VulnShop (step 3b, login `admin` / `admin123`). The first sandbox
+build (step 3) can take 10–20 minutes.
 
 ---
 
