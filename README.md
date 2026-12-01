@@ -363,11 +363,8 @@ docker compose -f microservices/target/docker-compose.yml up -d
 
 You can also start only the ones you need, for example
 `... up -d juice-shop`. VulnShop, the custom e-commerce target shipped in this
-repo, has its own compose file:
-
-```bash
-docker compose -f vulnshop/docker-compose.yml up -d --build
-```
+repo, is not downloaded ready-made: you build it, as shown in
+[Build and run VulnShop](#build-and-run-vulnshop) below.
 
 | Target | Open in browser | Name inside Docker | Default login |
 |---|---|---|---|
@@ -375,9 +372,6 @@ docker compose -f vulnshop/docker-compose.yml up -d --build
 | DVWA | <http://localhost:8081> | `dvwa-web:80` | `admin` / `password` — open `/setup.php` first and click **Create / Reset Database** |
 | WebGoat | <http://localhost:8083/WebGoat> | `webgoat:8080` | register in the app. The bare `/` returns 404 by design. |
 | VulnShop | <http://localhost:8084> | `web:5000` | `admin` / `admin123` (see [vulnshop/README.md](vulnshop/README.md)) |
-
-> VulnShop also publishes its MySQL database on host port **3306** on purpose.
-> If you already run MySQL locally, stop it first or leave VulnShop off.
 
 Verify the sandbox can reach a target:
 
@@ -387,9 +381,76 @@ docker exec pentest-container curl -sI http://juice-shop:3000
 ```
 
 > **Windows shortcut:** `microservices/run.ps1` runs Steps 3, 4 (plus the
-> legacy MLflow), 5, 6 and 7 in one go. It also builds a legacy `http-probe`
-> image that the app no longer uses. Run it from inside `microservices/`:
+> legacy MLflow), 5, 6 and 7 in one go, except VulnShop. It also builds a legacy
+> `http-probe` image that the app no longer uses. Run it from inside
+> `microservices/`:
 > `cd microservices; powershell -ExecutionPolicy Bypass -File .\run.ps1; cd ..`
+
+#### Build and run VulnShop
+
+VulnShop runs as two containers on `pentest-net`:
+
+| Container | Image | Host port | Role |
+|---|---|---|---|
+| `vulnshop-web` | `vulnshop:latest`, built from [vulnshop/Dockerfile](vulnshop/Dockerfile) | 8084 | Flask storefront with the web vulnerabilities |
+| `vulnshop-db` | `mysql:5.7`, downloaded | 3306 | Database, filled from [vulnshop/init.sql](vulnshop/init.sql) on first start |
+
+> **⚠️ VulnShop is vulnerable on purpose**, including remote code execution, and
+> Docker publishes both ports on all network interfaces. Run it only on your own
+> machine or an isolated lab network, never on public or shared Wi-Fi.
+
+**Before you start:** `pentest-net` must exist (Step 3), and ports 8084 and 3306
+must be free. If you already run MySQL on 3306, stop it first. On Apple Silicon,
+set `DOCKER_DEFAULT_PLATFORM=linux/amd64` first (§4.2), because `mysql:5.7` has
+no ARM image.
+
+Run these commands from the project root. They are the same on Windows, macOS
+and Linux.
+
+**1. Build the image.** Needs internet access; takes a few minutes the first
+time.
+
+```bash
+docker compose -f vulnshop/docker-compose.yml build
+```
+
+**2. Start both containers.**
+
+```bash
+docker compose -f vulnshop/docker-compose.yml up -d
+```
+
+**3. Check that it works.** Both containers should be *Up*:
+
+```bash
+docker compose -f vulnshop/docker-compose.yml ps
+```
+
+Open <http://localhost:8084> and sign in as `admin` / `admin123`. On the first
+start, MySQL needs up to a minute to load its data, and the page waits until it
+is ready. Then check that the sandbox (Step 5) reaches it:
+
+```bash
+docker exec pentest-container curl -sI http://web:5000
+# → HTTP/1.0 200 OK
+```
+
+To test VulnShop in PurpleHat, create an assessment with the target
+`http://localhost:8084`.
+
+**Everyday commands:**
+
+| Task | Command |
+|---|---|
+| Follow the web logs | `docker compose -f vulnshop/docker-compose.yml logs -f web` |
+| Stop (keeps the data) | `docker compose -f vulnshop/docker-compose.yml stop` |
+| Start again | `docker compose -f vulnshop/docker-compose.yml up -d` |
+| Rebuild after changing files in `vulnshop/` | `docker compose -f vulnshop/docker-compose.yml up -d --build` |
+| Remove the containers and data (⚠️ deletes orders, accounts and uploads) | `docker compose -f vulnshop/docker-compose.yml down -v` |
+
+To reset VulnShop to its original data, run the remove command and then start it
+again. Changes to `init.sql` also need this reset, because MySQL reads that file
+only when its database is empty.
 
 ### Step 8 — Install the Python backend dependencies
 
@@ -549,6 +610,7 @@ Docker sandbox, and LLM are all wired correctly.
 docker compose -f microservices/infrastructure/docker-compose.yml up -d pgvector
 docker compose -f microservices/pentester/docker-compose.yml up -d
 docker compose -f microservices/target/docker-compose.yml up -d juice-shop   # or any targets you need
+docker compose -f vulnshop/docker-compose.yml up -d                          # optional: VulnShop (built in §5, Step 7)
 # then start the backend and frontend as in §6
 ```
 
@@ -563,7 +625,8 @@ docker compose -f microservices/infrastructure/docker-compose.yml stop
 ```
 
 On Windows, `cd microservices; .\stop.ps1` removes the containers in one go
-(data volumes are kept).
+(data volumes are kept). It does not touch VulnShop: stop that with the command
+above.
 
 **Rebuild the sandbox** after changing `microservices/pentester/Dockerfile`:
 
@@ -691,6 +754,7 @@ Allowed recon commands and the default LLM model are set in
 | `{"detail":"Not Found"}` after refreshing a page on port 8000 | Expected in single-port mode. Go to `/`, or use development mode (§6). |
 | News page is empty | The weekly refresh runs in the background at startup and needs internet access plus a working Groq key. Check the backend log for `[startup] news update …`. |
 | `remote: Repository not found` on `git clone` / `git push` of this private repo | Git used a saved GitHub login that can't see the repository. Run `gh auth login`, then `gh auth setup-git`, so Git uses the GitHub CLI login. On Windows you can also delete the `git:https://github.com` entry in *Credential Manager → Windows Credentials* and retry. |
+| VulnShop page keeps loading, then shows `Can't connect to MySQL server` | The database is not ready or not running. Wait a minute on first start, then check `docker compose -f vulnshop/docker-compose.yml logs db`. |
 | VulnShop `/.env` or `/.git/config` return an error | Those two bait files are not in Git (Git can't track a `.git` folder, and `.env` files are ignored). The other VulnShop vulnerabilities work. |
 
 ---
