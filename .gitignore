@@ -52,6 +52,9 @@ benchmarks/
 feedback_results/
 zsandboxes_feedback/
 
+# ── Academic report (kept local, not part of the product) ─────────────────────
+/graduation_report/
+
 # ── Logs & LaTeX leftovers ───────────────────────────────────────────────────
 *.log
 *.aux

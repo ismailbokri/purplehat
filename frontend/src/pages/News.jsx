@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { listNews } from '../api/news.js';
+import Icon from '../components/Icon.jsx';
 import TopNav from '../components/TopNav.jsx';
 
 function timeAgo(iso) {
@@ -50,7 +51,9 @@ function categoryOf(article) {
 }
 
 // Patterns that mark text worth emphasising even without an active search.
-const KEY_TERMS = /(CVE-\d{4}-\d+|zero[- ]day|0[- ]day|critical|actively exploited|remote code execution|\bRCE\b|unauthenticated)/gi;
+// No capture group here: Highlighted() wraps the source in its own, and a second
+// one would make split() return every match twice.
+const KEY_TERMS = /CVE-\d{4}-\d+|zero[- ]day|0[- ]day|critical|actively exploited|remote code execution|\bRCE\b|unauthenticated/gi;
 
 function escapeRegExp(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -133,16 +136,18 @@ export default function News() {
       <TopNav />
       <div className="page">
         <header className="page-header">
-          <h1 className="glitch" data-text="Threat Intelligence">Threat Intelligence</h1>
-          <p className="muted">Curated cybersecurity news — vulnerabilities, threats, incidents and research.</p>
+          <div>
+            <h1>Threat Intelligence</h1>
+            <p>Curated cybersecurity news — vulnerabilities, threats, incidents and research.</p>
+          </div>
         </header>
 
         {!loading && !error && articles.length > 0 && (
           <div className="news-controls">
-            <div className="news-search">
+            <div className="search-field">
+              <Icon name="search" size={18} />
               <input
                 type="search"
-                className="news-search-input"
                 placeholder="Search by title, source, technology…"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -151,15 +156,15 @@ export default function News() {
               {query && (
                 <button
                   type="button"
-                  className="news-search-clear"
+                  className="search-clear"
                   onClick={() => setQuery('')}
                   aria-label="Clear search"
                 >
-                  ×
+                  <Icon name="x" size={15} />
                 </button>
               )}
             </div>
-            <div className="news-cats" role="tablist" aria-label="Filter by category">
+            <div className="news-cats" role="group" aria-label="Filter by category">
               <button
                 type="button"
                 className={`news-cat${activeCat === 'all' ? ' is-active' : ''}`}
@@ -183,15 +188,21 @@ export default function News() {
           </div>
         )}
 
-        {loading && <p className="muted">Loading…</p>}
+        {loading && <p className="loading"><span className="spinner" />Loading news…</p>}
         {error && <p className="error">{error}</p>}
-        {!loading && articles.length === 0 && (
-          <p className="muted">No news yet. The feed refreshes automatically each week.</p>
+        {!loading && !error && articles.length === 0 && (
+          <div className="empty">
+            <span className="empty-icon"><Icon name="news" size={24} /></span>
+            <h3>No news yet</h3>
+            <p>The feed refreshes automatically each week.</p>
+          </div>
         )}
         {!loading && !error && articles.length > 0 && filtered.length === 0 && (
-          <p className="muted">
-            No articles match your search{activeCat !== 'all' ? ` in ${labelOf(activeCat)}` : ''}.
-          </p>
+          <div className="empty">
+            <span className="empty-icon"><Icon name="search" size={22} /></span>
+            <h3>No matching articles</h3>
+            <p>No articles match your search{activeCat !== 'all' ? ` in ${labelOf(activeCat)}` : ''}.</p>
+          </div>
         )}
 
         <div className="news-grid">
@@ -199,8 +210,8 @@ export default function News() {
             <article key={i} className="news-card">
               <div className="news-meta">
                 <span className="news-source">{a.source}</span>
-                <span className={`news-cat-badge cat-${a._category}`}>{labelOf(a._category)}</span>
                 {a.published_at && <span className="news-time">{timeAgo(a.published_at)}</span>}
+                <span className={`news-cat-badge cat-${a._category}`}>{labelOf(a._category)}</span>
               </div>
               <div className="news-card-body">
                 <h2 className="news-title">

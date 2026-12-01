@@ -17,13 +17,19 @@ Design constraints (see IMPLEMENTATION_PLAN.md §3, §7 Phase 3):
 import re
 import shlex
 import subprocess
+import threading
+import time
+import uuid
 from typing import Callable, Dict, List, Optional
 
 _CONTAINER = "pentest-container"
 _WORKSPACE_ROOT = "/workspace"
 
-# Per-command wall-clock ceiling (s). Keeps a runaway command from hanging a run.
-_DEFAULT_TIMEOUT = 300
+# Hard wall-clock limit (s) for every sandbox command. Also quoted to the
+# Conversation Agents so they only suggest commands that fit in it.
+COMMAND_TIMEOUT = 30
+# Extra second between SIGTERM and SIGKILL for processes that ignore SIGTERM.
+_KILL_GRACE = 1
 
 # session_id must be a safe path segment (UUIDs from the session store already are).
 _SAFE_SEGMENT = re.compile(r"^[A-Za-z0-9._#-]+$")
@@ -69,24 +75,63 @@ def ensure_workspace(session_id: str) -> str:
     return wd
 
 
+def _kill_run(run_id: str) -> None:
+    """SIGKILL every process of one run inside the container.
+
+    Matches on the SANDBOX_RUN_ID environment variable, which children inherit
+    even if they moved to another process group (nested `timeout`, `setsid`) and
+    so escaped the in-container `timeout`.
+    """
+    script = (
+        'for p in /proc/[0-9]*; do '
+        f'grep -qs "SANDBOX_RUN_ID={run_id}" "$p/environ" && kill -9 "${{p#/proc/}}"; '
+        'done; true'
+    )
+    try:
+        subprocess.run(
+            ["docker", "exec", _CONTAINER, "bash", "-c", script],
+            capture_output=True, timeout=10,
+        )
+    except Exception:
+        pass
+
+
 def run_command(
     session_id: str,
     command: str,
     *,
     on_line: Optional[Callable[[str], None]] = None,
-    timeout: int = _DEFAULT_TIMEOUT,
+    timeout: int = COMMAND_TIMEOUT,
 ) -> Dict[str, object]:
     """Run `command` in the session workspace inside the container.
 
     Streams each output line to `on_line` if given, and also returns the full
     captured output. The command runs under `bash -lc` with the workspace as CWD.
+
+    The command is stopped after `timeout` seconds and whatever it printed so far
+    is returned with `timed_out=True`. Two layers enforce it:
+      1. `timeout` inside the container. Killing the host-side `docker exec`
+         client would leave the command itself running in the container; this
+         stops the real process, even if the backend dies meanwhile.
+      2. A host-side watchdog for anything that escaped layer 1.
     """
     wd = ensure_workspace(session_id)
     # `cd <workspace> && <command>` under bash so pipes/redirections work.
     full = f"cd {shlex.quote(wd)} && {command}"
-    argv = ["docker", "exec", "-w", wd, _CONTAINER, "bash", "-lc", full]
+    run_id = uuid.uuid4().hex
+    argv = [
+        "docker", "exec",
+        "-e", f"SANDBOX_RUN_ID={run_id}",
+        # Without this, Python tools block-buffer into the pipe and lose their
+        # partial output when they are stopped.
+        "-e", "PYTHONUNBUFFERED=1",
+        "-w", wd, _CONTAINER,
+        "timeout", "-k", str(_KILL_GRACE), str(timeout),
+        "bash", "-lc", full,
+    ]
 
     lines: List[str] = []
+    started = time.monotonic()
     try:
         proc = subprocess.Popen(
             argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -94,6 +139,19 @@ def run_command(
         )
     except Exception as exc:
         raise SandboxError(f"failed to launch command: {exc}")
+
+    watchdog_fired = threading.Event()
+
+    def _on_watchdog() -> None:
+        watchdog_fired.set()
+        _kill_run(run_id)
+        proc.kill()
+
+    # Must be a timer: the read loop below blocks until the command closes
+    # stdout, so a timeout on proc.wait() would only start once it is over.
+    watchdog = threading.Timer(timeout + _KILL_GRACE + 1, _on_watchdog)
+    watchdog.daemon = True
+    watchdog.start()
 
     try:
         assert proc.stdout is not None
@@ -105,12 +163,25 @@ def run_command(
                     on_line(line)
                 except Exception:
                     pass
-        proc.wait(timeout=timeout)
-    except subprocess.TimeoutExpired:
-        proc.kill()
-        lines.append(f"[sandbox] command timed out after {timeout}s — killed")
-        if on_line:
-            on_line(lines[-1])
+        proc.wait()
+    finally:
+        watchdog.cancel()
+
+    # 124/137 alone are ambiguous (the tester's own `timeout`, an OOM kill), so
+    # require that the limit was really reached.
+    timed_out = watchdog_fired.is_set() or (
+        proc.returncode in (124, 137) and time.monotonic() - started >= timeout
+    )
+    if timed_out:
+        lines.append(
+            f"[sandbox] stopped: reached the {timeout}s limit, output is partial. "
+            "Narrow the command (fewer ports, scripts or words) and run it again."
+        )
+        if on_line is not None:
+            try:
+                on_line(lines[-1])
+            except Exception:
+                pass
         return {"exit_code": -1, "output": "\n".join(lines), "timed_out": True}
 
     return {

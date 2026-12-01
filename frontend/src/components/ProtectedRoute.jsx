@@ -8,7 +8,7 @@ export default function ProtectedRoute({ children, adminOnly = false }) {
   if (loading) {
     return (
       <div className="auth-loading">
-        <span className="auth-loading-text">Loading session…</span>
+        <span className="loading"><span className="spinner" />Loading session…</span>
       </div>
     );
   }

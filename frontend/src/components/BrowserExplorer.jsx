@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { capturePage } from '../api/capture.js';
 import { getToken } from '../api/client.js';
+import Icon from './Icon.jsx';
 
 /**
  * Integrated browser + explicit Capture. The tester browses the target in an
@@ -96,14 +97,17 @@ export default function BrowserExplorer({ sid, phase, targetUrl, onCaptured }) {
           onChange={(e) => setUrl(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); load(); } }}
           placeholder="http://localhost:8082  or  http://localhost:8083/WebGoat/login"
+          aria-label="Target URL"
+          spellCheck={false}
         />
         <button className="btn" onClick={load}>Load</button>
         <button className="btn btn-primary" onClick={doCapture} disabled={capturing || !url.trim()}>
+          {capturing ? <span className="spinner" /> : <Icon name="camera" size={16} />}
           {capturing ? 'Capturing…' : 'Capture'}
         </button>
         {frameSrc && (
           <a className="btn" href={normalizeUrl(url)} target="_blank" rel="noreferrer" title="Open the real target in a new tab">
-            ↗ Tab
+            <Icon name="external" size={16} />Tab
           </a>
         )}
       </div>
@@ -120,12 +124,12 @@ export default function BrowserExplorer({ sid, phase, targetUrl, onCaptured }) {
         {frameSrc ? (
           <iframe ref={frameRef} title="target" className="be-frame" src={frameSrc} />
         ) : (
-          <p className="muted small">Enter a target URL and press Load to browse it here.</p>
+          <p className="be-frame-empty">Enter a target URL and press Load to browse it here.</p>
         )}
       </div>
       <p className="muted small">
         Pages load through the session proxy so framing restrictions don't block the view.
-        If something renders oddly, use <strong>↗ Tab</strong> for the real site or
+        If something renders oddly, use <strong>Tab</strong> for the real site or
         <strong> Capture</strong> for a server-side screenshot the assistant can read.
       </p>
 

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { useAuth } from '../auth/AuthContext';
 import { createTest, deleteTest, listTests, updateTest } from '../api/checklist';
-import { categoryLabel } from '../api/sessions.js';
+import { MODULE_CATEGORY, categoryLabel } from '../api/sessions.js';
+import { useConfirm } from '../components/ConfirmDialog.jsx';
+import Icon from '../components/Icon.jsx';
+import TopNav from '../components/TopNav.jsx';
 
 const EMPTY_FORM = {
   test_id: '',
@@ -17,20 +18,27 @@ const EMPTY_FORM = {
   bonne_pratique_attendu: '',
 };
 
+// A test belongs to the module of its category. Any other value would be listed
+// here but would not appear in a session.
+const CATEGORIES = Object.values(MODULE_CATEGORY);
+
 export default function Checklist() {
-  const { user, logout, isAdmin } = useAuth();
+  const confirm = useConfirm();
 
   const [tests, setTests]           = useState([]);
   const [loading, setLoading]       = useState(true);
   const [error, setError]           = useState(null);
+  const [formError, setFormError]   = useState(null);
+  const [notice, setNotice]         = useState(null);
+  const [savedId, setSavedId]       = useState(null); // row to show after a save
   const [editingId, setEditingId]   = useState(null); // null = not editing, 0 = creating, n = editing row n
   const [form, setForm]             = useState(EMPTY_FORM);
   const [busy, setBusy]             = useState(false);
   const [search, setSearch]         = useState('');
   const [filterCategory, setFilter] = useState('');
 
+  // Refreshes the list without unmounting it, so the scroll position is kept.
   const fetchTests = useCallback(async () => {
-    setLoading(true);
     setError(null);
     try {
       const data = await listTests();
@@ -44,6 +52,17 @@ export default function Checklist() {
 
   useEffect(() => { fetchTests(); }, [fetchTests]);
 
+  useEffect(() => {
+    if (savedId === null) return;
+    document.getElementById(`test-${savedId}`)?.scrollIntoView({ block: 'center' });
+  }, [savedId]);
+
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = setTimeout(() => { setNotice(null); setSavedId(null); }, 5000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
   const categories = useMemo(() => {
     const seen = new Set();
     const out = [];
@@ -56,12 +75,13 @@ export default function Checklist() {
   const filtered = useMemo(() => {
     const s = search.trim().toLowerCase();
     return tests.filter(t => {
+      if (t.id === editingId) return true; // never hide the row being edited
       if (filterCategory && t.category !== filterCategory) return false;
       if (!s) return true;
       const hay = `${t.test_id} ${t.tests} ${t.outils} ${t.vulnerabilite_attendue}`.toLowerCase();
       return hay.includes(s);
     });
-  }, [tests, search, filterCategory]);
+  }, [tests, search, filterCategory, editingId]);
 
   const grouped = useMemo(() => {
     const map = new Map();
@@ -73,10 +93,15 @@ export default function Checklist() {
   }, [filtered]);
 
   const startCreate = () => {
+    setFormError(null);
     setEditingId(0);
-    setForm({ ...EMPTY_FORM, category: filterCategory || categories[0] || '' });
+    setForm({
+      ...EMPTY_FORM,
+      category: CATEGORIES.includes(filterCategory) ? filterCategory : CATEGORIES[0],
+    });
   };
   const startEdit = (t) => {
+    setFormError(null);
     setEditingId(t.id);
     setForm({
       test_id: t.test_id || '',
@@ -91,20 +116,43 @@ export default function Checklist() {
       bonne_pratique_attendu: t.bonne_pratique_attendu || '',
     });
   };
-  const cancelEdit = () => { setEditingId(null); setForm(EMPTY_FORM); };
+  const cancelEdit = () => { setEditingId(null); setForm(EMPTY_FORM); setFormError(null); };
 
   const submitForm = async (e) => {
     e.preventDefault();
-    setError(null);
+    const creating = editingId === 0;
+    if (!creating && !form.test_id.trim()) { setFormError('The identifier is required.'); return; }
+    if (!form.tests.trim()) { setFormError('The test description is required.'); return; }
+    setFormError(null);
     setBusy(true);
     try {
-      if (editingId === 0) {
-        await createTest(form);
-      } else {
-        await updateTest(editingId, form);
-      }
+      const saved = creating ? await createTest(form) : await updateTest(editingId, form);
       cancelEdit();
+      if (creating) { setSearch(''); setFilter(''); } // a filter could hide the new test
       await fetchTests();
+      setNotice(`Test #${saved.test_id} ${creating ? 'added' : 'saved'}.`);
+      setSavedId(saved.id);
+    } catch (err) {
+      setFormError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeRow = async (t) => {
+    const ok = await confirm({
+      title: `Delete test #${t.test_id}?`,
+      message: `“${t.tests}” will be removed for every user and cannot be restored. `
+        + 'Findings already recorded against it are kept.',
+      confirmLabel: 'Delete test',
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await deleteTest(t.id);
+      await fetchTests();
+      setSavedId(null);
+      setNotice(`Test #${t.test_id} deleted.`);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -112,187 +160,199 @@ export default function Checklist() {
     }
   };
 
-  const removeRow = async (id) => {
-    if (!window.confirm('Delete this test? This action is irreversible.')) return;
-    setBusy(true);
-    try {
-      await deleteTest(id);
-      await fetchTests();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  };
+  // One form at a time, so opening another cannot discard unsaved changes.
+  const locked = busy || editingId !== null;
+  const lockedTitle = editingId !== null ? 'Save or cancel the open form first' : undefined;
+
+  const renderForm = () => (
+    <ChecklistForm
+      form={form}
+      setForm={setForm}
+      onSubmit={submitForm}
+      onCancel={cancelEdit}
+      busy={busy}
+      error={formError}
+      creating={editingId === 0}
+    />
+  );
 
   return (
-    <div className="app">
-      <div className="overlay" />
-      <div className="shell">
-        <header className="header">
-          <div className="header-top">
-            <nav className="header-nav">
-              <Link to="/sessions" className="header-link">Sessions</Link>
-              <Link to="/checklist" className="header-link active">Checklist</Link>
-            </nav>
-            <div className="header-user">
-              <span className="header-user-email">
-                {user?.email}
-                {isAdmin && <span className="header-user-role"> · admin</span>}
-              </span>
-              <button className="header-logout" onClick={logout}>Log out</button>
-            </div>
+    <>
+      <TopNav />
+      <div className="page">
+        <header className="page-header">
+          <div>
+            <h1>Checklist</h1>
+            <p>Reference tests shared by every session. Add, edit or remove them here.</p>
           </div>
-          <div className="logo">
-            <span>Checklist</span>
-          </div>
-          <p className="tagline">Test repository used by the orchestrator</p>
+          <button className="btn btn-primary" onClick={startCreate} disabled={locked} title={lockedTitle}>
+            <Icon name="plus" size={17} />New test
+          </button>
         </header>
 
         <section className="checklist-toolbar">
-          <input
-            className="auth-input checklist-search"
-            placeholder="Search for a test, a tool…"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-          />
+          <div className="search-field">
+            <Icon name="search" size={18} />
+            <input
+              type="search"
+              placeholder="Search for a test, a tool…"
+              aria-label="Search the checklist"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
+          </div>
           <select
-            className="auth-input checklist-filter"
+            aria-label="Filter by category"
             value={filterCategory}
             onChange={e => setFilter(e.target.value)}
           >
             <option value="">All categories</option>
             {categories.map(c => <option key={c} value={c}>{categoryLabel(c)}</option>)}
           </select>
-          {isAdmin && (
-            <button className="auth-submit checklist-new-btn" onClick={startCreate} disabled={busy}>
-              + New test
-            </button>
-          )}
         </section>
 
-        {error && <div className="auth-error" style={{ margin: '0 0 1rem 0' }}>{error}</div>}
+        {error && <div className="auth-error checklist-error" role="alert">{error}</div>}
+        <div className="checklist-notice" role="status">
+          {notice && <span><Icon name="check" size={16} />{notice}</span>}
+        </div>
 
-        {editingId !== null && (
-          <ChecklistForm
-            form={form}
-            setForm={setForm}
-            onSubmit={submitForm}
-            onCancel={cancelEdit}
-            busy={busy}
-            creating={editingId === 0}
-            knownCategories={categories}
-          />
-        )}
+        {editingId === 0 && renderForm()}
 
         {loading ? (
-          <div className="checklist-loading">Loading checklist…</div>
+          <p className="loading"><span className="spinner" />Loading checklist…</p>
         ) : (
           <div className="checklist-groups">
             {[...grouped.entries()].map(([category, rows]) => (
               <div key={category} className="checklist-group">
-                <h3 className="checklist-group-title">
-                  <span className="checklist-group-bullet">▶</span>
+                <h2 className="checklist-group-title">
                   {categoryLabel(category)}
-                  <span className="checklist-group-count">[{rows.length}]</span>
-                </h3>
+                  <span className="count">{rows.length}</span>
+                </h2>
                 <div className="checklist-rows">
-                  {rows.map(t => (
-                    <div key={t.id} className="checklist-row">
+                  {rows.map(t => (editingId === t.id ? (
+                    <div key={t.id} id={`test-${t.id}`}>{renderForm()}</div>
+                  ) : (
+                    <div
+                      key={t.id}
+                      id={`test-${t.id}`}
+                      className={`checklist-row${savedId === t.id ? ' is-saved' : ''}`}
+                    >
                       <div className="checklist-row-head">
-                        <span className="checklist-row-id">#{t.test_id}</span>
+                        <span className="checklist-row-id">{t.test_id}</span>
                         <span className="checklist-row-title">{t.tests}</span>
-                        {isAdmin && (
-                          <span className="checklist-row-actions">
-                            <button className="checklist-action" onClick={() => startEdit(t)} disabled={busy}>Edit</button>
-                            <button className="checklist-action checklist-action-danger" onClick={() => removeRow(t.id)} disabled={busy}>Delete</button>
-                          </span>
-                        )}
+                        <span className="checklist-row-actions">
+                          <button
+                            className="btn btn-sm btn-ghost"
+                            onClick={() => startEdit(t)}
+                            disabled={locked}
+                            title={lockedTitle}
+                            aria-label={`Edit test ${t.test_id}`}
+                          >
+                            <Icon name="edit" size={14} />Edit
+                          </button>
+                          <button
+                            className="btn btn-sm btn-ghost btn-danger"
+                            onClick={() => removeRow(t)}
+                            disabled={locked}
+                            title={lockedTitle}
+                            aria-label={`Delete test ${t.test_id}`}
+                          >
+                            <Icon name="trash" size={14} />Delete
+                          </button>
+                        </span>
                       </div>
-                      <div className="checklist-row-meta">
-                        {t.outils && <span><b>Tools:</b> {t.outils}</span>}
-                        {t.commande && <span><b>Command:</b> <code>{t.commande}</code></span>}
-                        {t.vulnerabilite_attendue && <span><b>Expected vulnerability:</b> {t.vulnerabilite_attendue}</span>}
-                        {t.resultat_attendu && <span><b>Expected result:</b> {t.resultat_attendu}</span>}
-                      </div>
+                      <dl className="checklist-row-meta">
+                        {t.outils && <><dt>Tools</dt><dd>{t.outils}</dd></>}
+                        {t.commande && <><dt>Command</dt><dd><code>{t.commande}</code></dd></>}
+                        {t.vulnerabilite_attendue && <><dt>Expected vulnerability</dt><dd>{t.vulnerabilite_attendue}</dd></>}
+                        {t.resultat_attendu && <><dt>Expected result</dt><dd>{t.resultat_attendu}</dd></>}
+                      </dl>
                     </div>
-                  ))}
+                  )))}
                 </div>
               </div>
             ))}
             {grouped.size === 0 && (
-              <div className="checklist-empty">No test matches the selected filter.</div>
+              <div className="empty">
+                <span className="empty-icon"><Icon name="checklist" size={22} /></span>
+                <h3>No matching tests</h3>
+                <p>No test matches the selected filter.</p>
+              </div>
             )}
           </div>
         )}
       </div>
-    </div>
+    </>
   );
 }
 
 
-function ChecklistForm({ form, setForm, onSubmit, onCancel, busy, creating, knownCategories }) {
+function ChecklistForm({ form, setForm, onSubmit, onCancel, busy, error, creating }) {
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+  // A category left over from an older database stays selectable for its test.
+  const options = CATEGORIES.includes(form.category) ? CATEGORIES : [...CATEGORIES, form.category];
   return (
     <form className="checklist-form" onSubmit={onSubmit}>
-      <h3 className="checklist-form-title">
+      <h2 className="checklist-form-title">
         {creating ? 'New test' : 'Edit test'}
-      </h3>
+      </h2>
       <div className="checklist-form-grid">
         <label className="auth-field">
           <span className="auth-field-label">Identifier</span>
-          <input className="auth-input" value={form.test_id} onChange={e => set('test_id', e.target.value)} required />
+          <input
+            value={form.test_id}
+            onChange={e => set('test_id', e.target.value)}
+            placeholder={creating ? 'Leave empty to number it automatically' : undefined}
+            maxLength={64}
+            required={!creating}
+          />
         </label>
         <label className="auth-field">
           <span className="auth-field-label">Category</span>
-          <input
-            className="auth-input"
-            value={form.category}
-            onChange={e => set('category', e.target.value)}
-            list="known-categories"
-            required
-          />
-          <datalist id="known-categories">
-            {knownCategories.map(c => <option key={c} value={c} />)}
-          </datalist>
+          <select value={form.category} onChange={e => set('category', e.target.value)} required>
+            {options.map(c => <option key={c} value={c}>{categoryLabel(c)}</option>)}
+          </select>
         </label>
         <label className="auth-field checklist-field-wide">
           <span className="auth-field-label">Test description</span>
-          <textarea className="auth-input" rows={2} value={form.tests} onChange={e => set('tests', e.target.value)} required />
+          <textarea rows={2} value={form.tests} onChange={e => set('tests', e.target.value)} required autoFocus />
         </label>
+        {/* Textareas, not inputs: these values can span lines and an input
+            would silently join them. */}
         <label className="auth-field">
           <span className="auth-field-label">Tools</span>
-          <input className="auth-input" value={form.outils} onChange={e => set('outils', e.target.value)} />
+          <textarea rows={2} value={form.outils} onChange={e => set('outils', e.target.value)} />
         </label>
         <label className="auth-field">
           <span className="auth-field-label">Command</span>
-          <input className="auth-input" value={form.commande} onChange={e => set('commande', e.target.value)} />
+          <textarea rows={2} className="checklist-command" spellCheck={false} value={form.commande} onChange={e => set('commande', e.target.value)} />
         </label>
         <label className="auth-field">
           <span className="auth-field-label">Procedure reference</span>
-          <input className="auth-input" value={form.ref_procedure} onChange={e => set('ref_procedure', e.target.value)} />
+          <textarea rows={2} value={form.ref_procedure} onChange={e => set('ref_procedure', e.target.value)} />
         </label>
         <label className="auth-field">
           <span className="auth-field-label">Comments</span>
-          <input className="auth-input" value={form.commentaires} onChange={e => set('commentaires', e.target.value)} />
+          <textarea rows={2} value={form.commentaires} onChange={e => set('commentaires', e.target.value)} />
         </label>
         <label className="auth-field checklist-field-wide">
           <span className="auth-field-label">Expected result</span>
-          <textarea className="auth-input" rows={2} value={form.resultat_attendu} onChange={e => set('resultat_attendu', e.target.value)} />
+          <textarea rows={2} value={form.resultat_attendu} onChange={e => set('resultat_attendu', e.target.value)} />
         </label>
         <label className="auth-field checklist-field-wide">
           <span className="auth-field-label">Expected vulnerability</span>
-          <textarea className="auth-input" rows={2} value={form.vulnerabilite_attendue} onChange={e => set('vulnerabilite_attendue', e.target.value)} />
+          <textarea rows={2} value={form.vulnerabilite_attendue} onChange={e => set('vulnerabilite_attendue', e.target.value)} />
         </label>
         <label className="auth-field checklist-field-wide">
           <span className="auth-field-label">Expected best practice</span>
-          <textarea className="auth-input" rows={2} value={form.bonne_pratique_attendu} onChange={e => set('bonne_pratique_attendu', e.target.value)} />
+          <textarea rows={2} value={form.bonne_pratique_attendu} onChange={e => set('bonne_pratique_attendu', e.target.value)} />
         </label>
       </div>
+      {error && <div className="auth-error checklist-form-error" role="alert">{error}</div>}
       <div className="checklist-form-actions">
-        <button type="button" className="header-logout" onClick={onCancel} disabled={busy}>Cancel</button>
-        <button type="submit" className="auth-submit" disabled={busy}>
-          {busy ? 'Saving…' : (creating ? 'Create' : 'Save')}
+        <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={busy}>Cancel</button>
+        <button type="submit" className="btn btn-primary" disabled={busy}>
+          {busy ? 'Saving…' : (creating ? 'Add test' : 'Save changes')}
         </button>
       </div>
     </form>

@@ -12,6 +12,8 @@ import AddFindingForm from '../components/AddFindingForm.jsx';
 import SandboxPanel from '../components/SandboxPanel.jsx';
 import ChatPanel from '../components/ChatPanel.jsx';
 import BrowserExplorer from '../components/BrowserExplorer.jsx';
+import Icon from '../components/Icon.jsx';
+import { PHASE_ICON } from '../utils/phases.js';
 
 // Module key → Conversation-Agent phase. Two active phases only.
 const MODULE_TO_PHASE = {
@@ -53,9 +55,9 @@ export default function ModuleRunner() {
   // Build the tab set for this module.
   const tabs = useMemo(() => {
     const t = [];
-    if (hasBrowser) t.push({ key: 'browser', label: 'Browser Explorer' });
-    t.push({ key: 'sandbox', label: 'Execution Sandbox' });
-    t.push({ key: 'tests', label: 'Tests & Findings' });
+    if (hasBrowser) t.push({ key: 'browser', label: 'Browser Explorer', icon: 'globe' });
+    t.push({ key: 'sandbox', label: 'Execution Sandbox', icon: 'terminal' });
+    t.push({ key: 'tests', label: 'Tests & Findings', icon: 'checklist' });
     return t;
   }, [hasBrowser]);
 
@@ -174,8 +176,13 @@ export default function ModuleRunner() {
   return (
     <div className="module-runner">
       <header className={`module-runner-header ${MODULE_PHASE_CLASS[moduleKey] || ''}`}>
+        <span className="phase-icon"><Icon name={PHASE_ICON[moduleKey]} size={20} /></span>
         <h2>{moduleLabel}</h2>
-        <span className="phase-badge">{categoryLabel(category)}</span>
+        {!loadingTests && (
+          <span className="phase-badge">
+            {tests.length} reference {tests.length === 1 ? 'test' : 'tests'}
+          </span>
+        )}
       </header>
 
       <div className="workspace-split">
@@ -190,7 +197,7 @@ export default function ModuleRunner() {
                 className={`workspace-tab ${leftTab === t.key ? 'active' : ''}`}
                 onClick={() => setLeftTab(t.key)}
               >
-                {t.label}
+                <Icon name={t.icon} size={16} />{t.label}
               </button>
             ))}
           </div>
@@ -233,7 +240,9 @@ export default function ModuleRunner() {
               <div className="pane-block">
                 {moduleKey === 'exploitation' && (
                   <div className="sub-card">
-                    <h4>Authentication</h4>
+                    <div className="card-head">
+                      <h4><Icon name="lock" />Authentication</h4>
+                    </div>
                     <p className="muted small">
                       Provide cookies or credentials so authenticated testing uses a
                       logged-in session.
@@ -243,8 +252,8 @@ export default function ModuleRunner() {
                 )}
 
                 <div className="sub-card">
-                  <div className="row space-between">
-                    <h4>Tests &amp; Findings — {moduleLabel}</h4>
+                  <div className="card-head card-head-wrap">
+                    <h4><Icon name="checklist" />Tests &amp; Findings</h4>
                     <AddFindingForm sid={sid} phase={phase} onRecorded={loadFindings} />
                   </div>
                   <p className="muted small">
@@ -254,7 +263,7 @@ export default function ModuleRunner() {
                     Tests with no finding yet are marked “not conclusive”.
                   </p>
                   {loadingTests
-                    ? <p className="muted">Loading…</p>
+                    ? <p className="loading"><span className="spinner" />Loading tests…</p>
                     : <ReferenceList tests={tests} findings={findings} onAskAI={askAI} />}
                 </div>
 
@@ -266,6 +275,7 @@ export default function ModuleRunner() {
         {/* ── RIGHT: phase AI assistant (fixed) ──────────────────────────── */}
         <aside className="workspace-right">
           <div className="workspace-right-head">
+            <span className="assistant-mark"><Icon name="sparkles" size={17} /></span>
             <h3>AI Assistant</h3>
             <span className="muted small">{moduleLabel}</span>
           </div>

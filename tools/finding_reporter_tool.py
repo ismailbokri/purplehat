@@ -388,8 +388,12 @@ def classify_output(
     resultat_attendu: str = "",
     security_findings: Optional[List[str]] = None,
     shared_facts: Optional[dict] = None,
+    timed_out: bool = False,
 ) -> dict:
     """Classify one command's output WITHOUT persisting anything.
+
+    ``timed_out`` — the command was stopped at the sandbox time limit, so the
+    output is partial: it can still prove a vulnerability, never its absence.
 
     This is the Finding Agent's core assessment. It ALWAYS returns a dict with a
     defined ``status`` — never blank — so every execution yields an explicit
@@ -487,6 +491,16 @@ def classify_output(
     evidence  = str(result.get("evidence") or "").strip()
     reasoning = str(result.get("reasoning") or "").strip()
 
+    if status == "not_found" and timed_out:
+        why = (
+            "The command was stopped at the sandbox time limit before it finished, "
+            "so the missing evidence does not show that the target is secure. "
+            "Run a narrower command to get a verdict."
+        )
+        return _verdict(
+            "not_conclusive", why, evidence=evidence,
+            reasoning=f"{why} Partial output: {reasoning}" if reasoning else why,
+        )
     if status == "not_found":
         return _verdict(
             "not_found",

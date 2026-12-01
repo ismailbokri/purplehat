@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { listSessions } from '../api/sessions.js';
 import { listNews } from '../api/news.js';
+import Icon from '../components/Icon.jsx';
 import TopNav from '../components/TopNav.jsx';
+import { PHASE_ICON } from '../utils/phases.js';
 
 const PHASES = [
   { key: 'discovery', cls: 'phase-discovery', name: 'Discovery & Reconnaissance',
@@ -27,23 +29,26 @@ export default function Overview() {
       <TopNav />
       <div className="page">
         <header className="page-header">
-          <h1 className="glitch" data-text="Assessment Platform">Assessment Platform</h1>
-          <Link to="/sessions/new" className="btn btn-primary">+ New assessment</Link>
+          <h1>Assessment Platform</h1>
+          <Link to="/sessions/new" className="btn btn-primary"><Icon name="plus" size={17} />New assessment</Link>
         </header>
 
-        <section className="overview-phases">
+        <ol className="overview-phases">
           {PHASES.map((p) => (
-            <div key={p.key} className={`phase-tile phase-colored ${p.cls}`}>
-              <span className="phase-badge">{p.name}</span>
-              <p className="muted small">{p.desc}</p>
-            </div>
+            <li key={p.key} className={`phase-tile ${p.cls}`}>
+              <span className="phase-icon"><Icon name={PHASE_ICON[p.key]} size={20} /></span>
+              <div>
+                <h2 className="phase-name">{p.name}</h2>
+                <p>{p.desc}</p>
+              </div>
+            </li>
           ))}
-        </section>
+        </ol>
 
         <div className="overview-cols">
           <section className="card">
-            <div className="row space-between">
-              <h3>Active assessments</h3>
+            <div className="card-head">
+              <h3><Icon name="target" />Active assessments</h3>
               <Link to="/sessions" className="btn btn-sm">View all</Link>
             </div>
             {sessions.length === 0 ? (
@@ -52,7 +57,7 @@ export default function Overview() {
               <ul className="overview-list">
                 {sessions.map((s) => (
                   <li key={s.session_id}>
-                    <Link to={`/sessions/${s.session_id}`}>{s.target}</Link>
+                    <Link className="target-link" to={`/sessions/${s.session_id}`}>{s.target}</Link>
                     <span className={`tag tag-${s.status}`}>{s.status}</span>
                   </li>
                 ))}
@@ -61,8 +66,8 @@ export default function Overview() {
           </section>
 
           <section className="card">
-            <div className="row space-between">
-              <h3>Threat intelligence</h3>
+            <div className="card-head">
+              <h3><Icon name="news" />Threat intelligence</h3>
               <Link to="/news" className="btn btn-sm">All news</Link>
             </div>
             {news.length === 0 ? (

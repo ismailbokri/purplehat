@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import AuthShell from '../components/AuthShell.jsx';
 
 export default function Register() {
   const { user, register } = useAuth();
@@ -50,127 +51,118 @@ export default function Register() {
   };
 
   return (
-    <div className="auth-page">
-      <div className="auth-card auth-card-wide">
-        <div className="auth-brand">PurpleHat</div>
-        <h1 className="auth-heading">Create an account</h1>
-        <p className="auth-subhead">The first account created gets the administrator role</p>
+    <AuthShell
+      wide
+      title="Create an account"
+      subtitle="The first account created gets the administrator role"
+    >
+      <form onSubmit={onSubmit} className="auth-form">
+        {/* ── Account credentials ─────────────────────────────────────── */}
+        <fieldset className="auth-section">
+          <legend className="auth-section-title">Account</legend>
 
-        <form onSubmit={onSubmit} className="auth-form">
-          {/* ── Account credentials ─────────────────────────────────────── */}
-          <fieldset className="auth-section">
-            <legend className="auth-section-title">Account</legend>
+          <label className="auth-field">
+            <span className="auth-field-label">Email address</span>
+            <input
+              type="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              required
+              autoFocus
+              autoComplete="email"
+              disabled={busy}
+            />
+          </label>
 
+          <div className="auth-grid-2">
             <label className="auth-field">
-              <span className="auth-field-label">Email address</span>
+              <span className="auth-field-label">Password (6 characters min.)</span>
               <input
-                className="auth-input"
-                type="email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
+                type="password"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
                 required
-                autoFocus
-                autoComplete="email"
+                minLength={6}
+                autoComplete="new-password"
                 disabled={busy}
               />
             </label>
-
-            <div className="auth-grid-2">
-              <label className="auth-field">
-                <span className="auth-field-label">Password (6 characters min.)</span>
-                <input
-                  className="auth-input"
-                  type="password"
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  required
-                  minLength={6}
-                  autoComplete="new-password"
-                  disabled={busy}
-                />
-              </label>
-              <label className="auth-field">
-                <span className="auth-field-label">Confirm password</span>
-                <input
-                  className="auth-input"
-                  type="password"
-                  value={confirmPassword}
-                  onChange={e => setConfirm(e.target.value)}
-                  required
-                  autoComplete="new-password"
-                  disabled={busy}
-                />
-              </label>
-            </div>
-          </fieldset>
-
-          {/* ── Profile details ─────────────────────────────────────────── */}
-          <fieldset className="auth-section">
-            <legend className="auth-section-title">Profile <span className="wizard-optional">optional</span></legend>
-
             <label className="auth-field">
-              <span className="auth-field-label">Full name</span>
+              <span className="auth-field-label">Confirm password</span>
               <input
-                className="auth-input"
-                type="text"
-                value={fullName}
-                onChange={e => setFullName(e.target.value)}
-                autoComplete="name"
+                type="password"
+                value={confirmPassword}
+                onChange={e => setConfirm(e.target.value)}
+                required
+                autoComplete="new-password"
                 disabled={busy}
               />
             </label>
+          </div>
+        </fieldset>
 
-            <div className="auth-grid-2">
-              <label className="auth-field">
-                <span className="auth-field-label">Phone number</span>
-                <input
-                  className="auth-input"
-                  type="tel"
-                  value={phone}
-                  onChange={e => setPhone(e.target.value)}
-                  autoComplete="tel"
-                  placeholder="+1 555 000 0000"
-                  disabled={busy}
-                />
-              </label>
-              <label className="auth-field">
-                <span className="auth-field-label">Location</span>
-                <input
-                  className="auth-input"
-                  type="text"
-                  value={location}
-                  onChange={e => setLocation(e.target.value)}
-                  autoComplete="address-level2"
-                  placeholder="City, Country"
-                  disabled={busy}
-                />
-              </label>
-            </div>
+        {/* ── Profile details ─────────────────────────────────────────── */}
+        <fieldset className="auth-section">
+          <legend className="auth-section-title">Profile <span className="wizard-optional">optional</span></legend>
 
+          <label className="auth-field">
+            <span className="auth-field-label">Full name</span>
+            <input
+              type="text"
+              value={fullName}
+              onChange={e => setFullName(e.target.value)}
+              autoComplete="name"
+              disabled={busy}
+            />
+          </label>
+
+          <div className="auth-grid-2">
             <label className="auth-field">
-              <span className="auth-field-label">Organization</span>
+              <span className="auth-field-label">Phone number</span>
               <input
-                className="auth-input"
-                type="text"
-                value={organization}
-                onChange={e => setOrg(e.target.value)}
-                autoComplete="organization"
+                type="tel"
+                value={phone}
+                onChange={e => setPhone(e.target.value)}
+                autoComplete="tel"
+                placeholder="+1 555 000 0000"
                 disabled={busy}
               />
             </label>
-          </fieldset>
+            <label className="auth-field">
+              <span className="auth-field-label">Location</span>
+              <input
+                type="text"
+                value={location}
+                onChange={e => setLocation(e.target.value)}
+                autoComplete="address-level2"
+                placeholder="City, Country"
+                disabled={busy}
+              />
+            </label>
+          </div>
 
-          {error && <div className="auth-error">{error}</div>}
+          <label className="auth-field">
+            <span className="auth-field-label">Organization</span>
+            <input
+              type="text"
+              value={organization}
+              onChange={e => setOrg(e.target.value)}
+              autoComplete="organization"
+              disabled={busy}
+            />
+          </label>
+        </fieldset>
 
-          <button type="submit" className="auth-submit" disabled={busy}>
-            {busy ? 'Creating account…' : 'Create account'}
-          </button>
-        </form>
+        {error && <div className="auth-error">{error}</div>}
 
-        <div className="auth-switch">
-          Already have an account? <Link to="/login" className="auth-link">Log in</Link>
-        </div>
+        <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={busy}>
+          {busy ? 'Creating account…' : 'Create account'}
+        </button>
+      </form>
+
+      <div className="auth-switch">
+        Already have an account? <Link to="/login" className="auth-link">Log in</Link>
       </div>
-    </div>
+    </AuthShell>
   );
 }

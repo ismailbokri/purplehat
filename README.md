@@ -85,7 +85,7 @@ with the target `http://localhost:8082` (Juice Shop). The first sandbox build
 | **Browser Explorer + Capture** | Browse the target inside the app. Capture a page's DOM and screenshot (headless Chromium) to give the assistant real page context. |
 | **Scope management** | You define in-scope and out-of-scope targets for each assessment. The scope is added to every agent prompt. |
 | **Findings & reporting** | Record findings from the sandbox, the chat, or by hand, then generate a **PDF report**. A reporting assistant can answer questions about your findings. |
-| **Reference checklist** | A web pentest checklist, seeded into the database on first start, used as testing guidance. |
+| **Reference checklist** | A web pentest checklist, seeded into the database on first start, used as testing guidance. Any signed-in user can add, edit, and delete its tests; the list is shared by all accounts. |
 | **Threat-intel news** | A curated security news feed, refreshed weekly from public RSS sources. |
 
 ---

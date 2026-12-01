@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getScope, patchScope } from '../api/sessions.js';
+import Icon from './Icon.jsx';
 
 const EMPTY = {
   in_scope: [], out_of_scope: [], authorized_domains: [],
@@ -64,18 +65,24 @@ export default function ScopeEditor({ sid, value, onChange }) {
 
   return (
     <div className="scope-editor">
-      <p className="muted small">
+      <p className="muted">
         Define the authorized boundaries of this assessment. These instructions are
         injected into every AI agent so they stay within scope.
-        <br />
-        <strong>Note:</strong> scope is enforced at the AI-guidance level, not as a
-        network firewall — you remain responsible for only testing authorized targets.
+      </p>
+      <p className="notice">
+        <Icon name="alert" size={17} />
+        <span>
+          <strong>Note:</strong> scope is enforced at the AI-guidance level, not as a
+          network firewall — you remain responsible for only testing authorized targets.
+        </span>
       </p>
 
+      <div className="scope-grid">
       {LIST_FIELDS.map(({ key, label, placeholder }) => (
         <label key={key} className="form-field">
           <span>{label} <span className="muted small">(one per line)</span></span>
           <textarea
+            className="mono"
             rows={2}
             value={toLines(scope[key])}
             placeholder={placeholder}
@@ -95,6 +102,7 @@ export default function ScopeEditor({ sid, value, onChange }) {
           />
         </label>
       ))}
+      </div>
 
       {error && <p className="error">{error}</p>}
       {message && <p className="success">{message}</p>}

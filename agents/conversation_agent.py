@@ -18,6 +18,7 @@ import logging
 from typing import Any, Dict, List, Optional
 
 from functions import call_llm_text
+from tools.sandbox_tool import COMMAND_TIMEOUT
 from tools.scope_tool import render_scope_prompt
 
 logger = logging.getLogger(__name__)
@@ -48,6 +49,7 @@ Your role:
 Hard rules:
 - You are a copilot, NOT an autonomous engine. You never execute anything yourself. You propose; the tester runs commands in their sandbox.
 - Respect the assessment scope below absolutely. Never suggest testing anything outside the authorized targets. If asked about an out-of-scope resource, say it is out of scope and decline.
+- Every sandbox command is stopped after {max_seconds} seconds. Only suggest commands that finish within that time. Split long scans into several focused commands: a few ports instead of `-p-`, one or two named NSE scripts instead of `--script=vuln`, a small wordlist, and the tool's own time options (`nmap --host-timeout`, `curl -m`) when they exist.
 - Only assist with this authorized assessment.
 - STAY STRICTLY ON DOMAIN. You answer ONLY questions about penetration testing, web/application/network security, this assessment, its target, its findings, and the use of security tooling. These are your domain.
 - If the tester asks anything OUTSIDE this domain — general knowledge, trivia, pop culture, entertainment, personal advice, coding unrelated to security, or any other off-topic subject (for example "who is Luffy", recipes, sports, math homework) — you MUST decline. Do not answer the off-topic question even partially. Set "reply" to a brief, polite refusal that restates your purpose, for example: "I'm the penetration-testing assistant for this assessment, so I can only help with security testing of the authorized target. Let's get back to the {phase_name} phase — what would you like to test?" Leave "suggestions" empty, "route" as "none", and "propose_finding" as null.
@@ -266,6 +268,7 @@ def converse(
         phase_name=meta["name"],
         scope_block=scope_block,
         phase_guidance=meta["guidance"],
+        max_seconds=COMMAND_TIMEOUT,
     )
 
     messages: List[Dict[str, str]] = [{"role": "system", "content": system}]

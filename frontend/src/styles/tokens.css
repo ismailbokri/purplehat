@@ -1,0 +1,142 @@
+/* ─── Design tokens ───────────────────────────────────────────────────────────
+   PurpleHat identity: violet on near-black, with a matching light theme.
+   Brand tokens (--g*, --black, --panel*) keep their original values; everything
+   else is a semantic layer on top of them. Components use the semantic tokens,
+   so a colour only ever has to change here. */
+
+:root {
+  color-scheme: dark;
+
+  /* Brand */
+  --g:        #b96bff;
+  --g-bright: #c77dff;
+  --g-dark:   #9a6cff;
+  --g-muted:  rgba(168, 85, 247, .12);
+  --g-border: rgba(168, 85, 247, .28);
+  --g-soft:   rgba(168, 85, 247, .06);
+
+  /* Surfaces */
+  --black:   #0a0710;                       /* page */
+  --panel:   #120a1d;                       /* card */
+  --panel-2: #190f27;                       /* inset, input, table head */
+  --hover:   rgba(168, 85, 247, .07);       /* row hover */
+  --bar:     rgba(14, 8, 22, .84);          /* sticky bars, blurred */
+  --line:        rgba(190, 160, 255, .13);  /* hairlines */
+  --line-strong: rgba(190, 160, 255, .25);  /* control borders */
+
+  /* Text */
+  --text:       #efe6ff;
+  --text-soft:  #cfc4e2;                    /* lead paragraphs */
+  --text-muted: #aea2c8;                    /* secondary */
+  --text-faint: #9186ac;                    /* placeholders, captions */
+
+  /* Actions */
+  --primary:        #7c3aed;
+  --primary-hover:  #8544ee;
+  --primary-active: #6d28d9;
+  --on-primary:     #ffffff;
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 6px 18px rgba(124, 58, 237, .30);
+  --focus:          #c77dff;
+  --disabled-bg:    #1d1429;
+  --disabled-text:  #83779b;
+
+  /* Status */
+  --ok:      #22c55e;
+  --warn:    #ffcf3a;
+  --err:     #ff5c5c;
+  --amber:   #f59e0b;
+  --info:    #38bdf8;
+  --neutral: #aea2c8;
+  --danger-solid:       #dc2626;
+  --danger-solid-hover: #b91c1c;
+
+  /* Severity */
+  --sev-critical: #ff5c5c;
+  --sev-high:     #ff8c3b;
+  --sev-medium:   #ffcf3a;
+  --sev-low:      #38bdf8;
+  --sev-info:     #aea2c8;
+
+  /* Phases: each assessment phase has a signature hue used on nav, cards, badges. */
+  --phase-discovery:    #38bdf8;
+  --phase-exploitation: #ff8c3b;
+  --phase-reporting:    #b07cff;
+
+  /* Type */
+  --font-ui:   'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', 'Courier New', monospace;
+
+  /* Shape and depth */
+  --radius-sm: 8px;
+  --radius:    12px;
+  --radius-lg: 16px;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, .35);
+  --shadow-2: 0 10px 30px rgba(0, 0, 0, .38);
+  --shadow-3: 0 24px 64px rgba(0, 0, 0, .55);
+  --ambient:  rgba(124, 58, 237, .20);      /* soft light behind the top of the page */
+
+  /* Layout */
+  --bar-h: 60px;
+  --session-top-h: 106px;
+  --gutter: 24px;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --g:        #6d28d9;
+  --g-bright: #5b21b6;
+  --g-dark:   #7c3aed;
+  --g-muted:  rgba(139, 92, 246, .10);
+  --g-border: rgba(139, 92, 246, .32);
+  --g-soft:   rgba(139, 92, 246, .05);
+
+  --black:   #faf8ff;
+  --panel:   #ffffff;
+  --panel-2: #f5f3fb;
+  --hover:   rgba(139, 92, 246, .06);
+  --bar:     rgba(255, 255, 255, .88);
+  --line:        rgba(60, 30, 120, .12);
+  --line-strong: rgba(60, 30, 120, .24);
+
+  --text:       #0a0a0a;
+  --text-soft:  #27212f;
+  --text-muted: #4b5563;
+  --text-faint: #667085;
+
+  --primary:        #6d28d9;
+  --primary-hover:  #5b21b6;
+  --primary-active: #4c1d95;
+  --primary-shadow: 0 4px 12px rgba(109, 40, 217, .22);
+  --focus:          #7c3aed;
+  --disabled-bg:    #ece9f3;
+  --disabled-text:  #7b728d;
+
+  --ok:      #15803d;
+  --warn:    #a16207;
+  --err:     #dc2626;
+  --amber:   #b45309;
+  --info:    #0369a1;
+  --neutral: #4b5563;
+
+  --sev-critical: #c81e1e;
+  --sev-high:     #c2410c;
+  --sev-medium:   #a16207;
+  --sev-low:      #0369a1;
+  --sev-info:     #4b5563;
+
+  --phase-discovery:    #0369a1;
+  --phase-exploitation: #c2410c;
+  --phase-reporting:    #6d28d9;
+
+  --shadow-1: 0 1px 2px rgba(38, 20, 72, .06);
+  --shadow-2: 0 8px 24px rgba(38, 20, 72, .09);
+  --shadow-3: 0 24px 64px rgba(38, 20, 72, .22);
+  --ambient:  rgba(139, 92, 246, .13);
+}
+
+/* The modifier class sets --phase for everything inside it. */
+.phase-discovery    { --phase: var(--phase-discovery); }
+.phase-exploitation { --phase: var(--phase-exploitation); }
+.phase-reporting,
+.phase-report       { --phase: var(--phase-reporting); }

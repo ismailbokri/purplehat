@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { clearChat, getChatHistory, sendChat } from '../api/chat.js';
+import Icon from './Icon.jsx';
 
 const ROUTE_LABEL = {
   browser_explorer: 'Open the Browser Explorer',
@@ -119,19 +120,19 @@ export default function ChatPanel({ sid, phase, onUseCommand, onRoute, onPropose
   return (
     <div className="chat-panel">
       <div className="chat-header">
-        <span className="chat-title muted small">AI Assistant · {phase}</span>
+        <span className="muted small">Conversation</span>
         {confirmClear ? (
           <span className="chat-clear-confirm">
             <span className="muted small">Clear this conversation?</span>
             <button
-              className="btn btn-sm btn-danger"
+              className="btn btn-sm btn-danger-solid"
               onClick={clear}
               disabled={clearing}
             >
               {clearing ? 'Clearing…' : 'Yes, clear'}
             </button>
             <button
-              className="btn btn-sm"
+              className="btn btn-sm btn-ghost"
               onClick={() => setConfirmClear(false)}
               disabled={clearing}
             >
@@ -140,16 +141,22 @@ export default function ChatPanel({ sid, phase, onUseCommand, onRoute, onPropose
           </span>
         ) : (
           <button
-            className="btn btn-sm"
+            className="btn btn-sm btn-ghost"
             title="Delete the conversation context and refresh the assistant's memory"
             onClick={() => setConfirmClear(true)}
             disabled={sending || clearing || messages.length === 0}
           >
-            🗑 Clear
+            <Icon name="trash" size={14} />Clear
           </button>
         )}
       </div>
-      <div className="chat-messages" ref={scrollRef}>
+      <div className="chat-messages" ref={scrollRef} aria-live="polite">
+        {messages.length === 0 && !sending && (
+          <div className="chat-empty">
+            <span className="empty-icon"><Icon name="sparkles" size={22} /></span>
+            <p>Ask a question to start. The assistant suggests; you decide what to run.</p>
+          </div>
+        )}
         {messages.map((m, i) => (
           <div key={i} className={`chat-msg chat-${m.role}`}>
             <div className="chat-bubble">
@@ -160,11 +167,12 @@ export default function ChatPanel({ sid, phase, onUseCommand, onRoute, onPropose
                   {m.suggestions.map((s, j) => (
                     <button
                       key={j}
-                      className="btn btn-sm"
+                      type="button"
+                      className="btn btn-sm chat-command"
                       title={s.command}
                       onClick={() => onUseCommand && onUseCommand(s.command)}
                     >
-                      ▸ {s.label}
+                      <Icon name="terminal" size={14} /><span>{s.label}</span>
                     </button>
                   ))}
                 </div>
@@ -172,7 +180,7 @@ export default function ChatPanel({ sid, phase, onUseCommand, onRoute, onPropose
               {m.route && m.route !== 'none' && ROUTE_LABEL[m.route] && (
                 <div className="chat-route">
                   <button className="btn btn-sm" onClick={() => onRoute && onRoute(m.route)}>
-                    {ROUTE_LABEL[m.route]} →
+                    {ROUTE_LABEL[m.route]}<Icon name="arrowRight" size={14} />
                   </button>
                 </div>
               )}
@@ -191,19 +199,24 @@ export default function ChatPanel({ sid, phase, onUseCommand, onRoute, onPropose
                     <button className="btn btn-sm btn-primary" onClick={() => confirmFinding(i, m.proposeFinding)}>
                       Confirm &amp; record
                     </button>
-                    <button className="btn btn-sm" onClick={() => dismissFinding(i)}>
+                    <button className="btn btn-sm btn-ghost" onClick={() => dismissFinding(i)}>
                       Dismiss
                     </button>
                   </div>
                 </div>
               )}
               {m.findingRecorded && (
-                <div className="chat-finding-recorded muted small">✓ Finding recorded</div>
+                <div className="chat-finding-recorded small"><Icon name="check" size={15} />Finding recorded</div>
               )}
             </div>
           </div>
         ))}
-        {sending && <p className="muted small">Assistant is thinking…</p>}
+        {sending && (
+          <p className="chat-thinking muted small">
+            <span className="typing" aria-hidden="true"><i /><i /><i /></span>
+            Assistant is thinking…
+          </p>
+        )}
       </div>
 
       {error && <p className="error">{error}</p>}
@@ -216,11 +229,13 @@ export default function ChatPanel({ sid, phase, onUseCommand, onRoute, onPropose
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
           }}
-          placeholder=""
+          placeholder="Ask the assistant…"
+          aria-label="Message to the assistant"
+          title="Enter to send, Shift+Enter for a new line"
           disabled={sending}
         />
         <button className="btn btn-primary" onClick={send} disabled={sending || !input.trim()}>
-          Send
+          <Icon name="send" size={16} />Send
         </button>
       </div>
     </div>

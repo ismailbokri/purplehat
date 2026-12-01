@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createSession } from '../api/sessions.js';
+import Icon from '../components/Icon.jsx';
 import TopNav from '../components/TopNav.jsx';
 import ScopeEditor from '../components/ScopeEditor.jsx';
 import { parseEndpoints } from '../utils/endpoints.js';
@@ -91,10 +92,12 @@ export default function SessionSetup() {
   return (
     <>
       <TopNav />
-      <div className="page">
+      <div className="page page-narrow">
         <header className="page-header">
-          <h1 className="glitch" data-text="New session">New session</h1>
-          <p className="muted">Step {step + 1} of {STEPS.length} — {STEPS[step].hint}</p>
+          <div>
+            <h1>New session</h1>
+            <p>Step {step + 1} of {STEPS.length}: {STEPS[step].hint}</p>
+          </div>
         </header>
 
         {/* ── Stepper ──────────────────────────────────────────────────────── */}
@@ -110,7 +113,7 @@ export default function SessionSetup() {
                   disabled={i > step}
                   aria-current={i === step ? 'step' : undefined}
                 >
-                  {i < step ? '✓' : i + 1}
+                  {i < step ? <Icon name="check" size={17} strokeWidth={2.4} /> : i + 1}
                 </button>
                 <span className="wizard-step-label">{s.label}</span>
               </li>
@@ -167,7 +170,7 @@ export default function SessionSetup() {
                 URLs or paths to include in the test scope. Paste several at once —
                 separated by space, comma or new line. <kbd>Ctrl+Enter</kbd> to add.
               </p>
-              <div className="row">
+              <div className="input-row">
                 <textarea
                   rows={3}
                   value={endpointInput}
@@ -180,14 +183,14 @@ export default function SessionSetup() {
                   }}
                   placeholder="/api/login&#10;/admin&#10;https://example.com/search?q="
                 />
-                <button type="button" className="btn" onClick={addEndpoint}>Add</button>
+                <button type="button" className="btn" onClick={addEndpoint}><Icon name="plus" size={16} />Add</button>
               </div>
               {endpoints.length > 0 && (
                 <ul className="chip-list">
                   {endpoints.map((e) => (
                     <li key={e} className="chip">
                       <span>{e}</span>
-                      <button type="button" aria-label="Remove" onClick={() => removeEndpoint(e)}>×</button>
+                      <button type="button" aria-label={`Remove ${e}`} onClick={() => removeEndpoint(e)}><Icon name="x" size={14} /></button>
                     </li>
                   ))}
                 </ul>
@@ -230,11 +233,11 @@ export default function SessionSetup() {
           <div className="wizard-actions">
             <button
               type="button"
-              className="btn"
+              className="btn btn-ghost"
               onClick={back}
               disabled={step === 0 || submitting}
             >
-              ← Back
+              <Icon name="arrowLeft" size={16} />Back
             </button>
             {isLast ? (
               <button type="submit" className="btn btn-primary" disabled={submitting}>
@@ -242,7 +245,7 @@ export default function SessionSetup() {
               </button>
             ) : (
               <button type="button" className="btn btn-primary" onClick={next}>
-                Next →
+                Next<Icon name="arrowRight" size={16} />
               </button>
             )}
           </div>

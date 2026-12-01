@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import Icon from '../components/Icon.jsx';
+import Logo from '../components/Logo.jsx';
 import ThemeToggle from '../components/ThemeToggle.jsx';
 
 /* Public landing page: what PurpleHat is, what each section does, and an
@@ -8,25 +10,25 @@ import ThemeToggle from '../components/ThemeToggle.jsx';
 
 const FEATURES = [
   {
-    icon: '🎯',
+    icon: 'target',
     title: 'Assessments',
     desc: 'Spin up a target in a guided multi-step session, then run the full ' +
           'reconnaissance → pre-auth → post-auth workflow from one place.',
   },
   {
-    icon: '🧠',
+    icon: 'sparkles',
     title: 'AI-assisted workflow',
     desc: 'An agent pipeline plans, explores and probes the target, surfacing ' +
           'findings live as the engagement progresses.',
   },
   {
-    icon: '📰',
+    icon: 'news',
     title: 'Threat Intelligence',
     desc: 'A curated feed of vulnerabilities, incidents and research so your ' +
           'testing tracks what is current in the wild.',
   },
   {
-    icon: '✅',
+    icon: 'checklist',
     title: 'Checklist',
     desc: 'A structured, editable methodology checklist to keep every ' +
           'assessment thorough and repeatable.',
@@ -58,10 +60,10 @@ export default function Home() {
   return (
     <div className="landing">
       <header className="landing-topbar">
-        <span className="landing-logo glitch" data-text="PurpleHat">PurpleHat</span>
+        <Link to="/" className="brand" aria-label="PurpleHat home"><Logo /></Link>
         <div className="row">
           <ThemeToggle />
-          {!user && <Link to="/register" className="btn btn-sm">Create account</Link>}
+          {!user && <Link to="/register" className="btn">Create account</Link>}
         </div>
       </header>
 
@@ -70,7 +72,7 @@ export default function Home() {
         <section className="landing-intro">
           <span className="landing-eyebrow">AI-assisted penetration testing</span>
           <h1 className="landing-title">
-            Run thorough security assessments,<br />guided end to end.
+            Run thorough security assessments, guided end to end.
           </h1>
           <p className="landing-lead">
             PurpleHat is a tester-controlled platform that walks a target through
@@ -78,31 +80,22 @@ export default function Home() {
             with an AI agent pipeline doing the heavy lifting while you stay in
             command of the scope.
           </p>
-
-          <div className="landing-features">
-            {FEATURES.map((f) => (
-              <div key={f.title} className="feature-card">
-                <span className="feature-icon" aria-hidden="true">{f.icon}</span>
-                <div>
-                  <h3 className="feature-title">{f.title}</h3>
-                  <p className="feature-desc">{f.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
         </section>
 
         {/* ── Right: login (or shortcut when already signed in) ───────────── */}
         <aside className="landing-auth">
           <div className="auth-card landing-auth-card">
-            <div className="auth-brand">PurpleHat</div>
             {user ? (
               <>
                 <h2 className="auth-heading">Welcome back</h2>
                 <p className="auth-subhead">You are signed in as {user.email}</p>
                 <div className="landing-cta">
-                  <Link to="/overview" className="auth-submit landing-enter">Enter workspace</Link>
-                  <Link to="/sessions/new" className="btn">+ New assessment</Link>
+                  <Link to="/overview" className="btn btn-primary btn-lg btn-block">
+                    Enter workspace<Icon name="arrowRight" size={17} />
+                  </Link>
+                  <Link to="/sessions/new" className="btn btn-lg btn-block">
+                    <Icon name="plus" size={17} />New assessment
+                  </Link>
                 </div>
               </>
             ) : (
@@ -113,7 +106,6 @@ export default function Home() {
                   <label className="auth-field">
                     <span className="auth-field-label">Email address</span>
                     <input
-                      className="auth-input"
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -125,7 +117,6 @@ export default function Home() {
                   <label className="auth-field">
                     <span className="auth-field-label">Password</span>
                     <input
-                      className="auth-input"
                       type="password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -135,7 +126,7 @@ export default function Home() {
                     />
                   </label>
                   {error && <div className="auth-error">{error}</div>}
-                  <button type="submit" className="auth-submit" disabled={busy}>
+                  <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={busy}>
                     {busy ? 'Logging in…' : 'Log in'}
                   </button>
                 </form>
@@ -147,6 +138,16 @@ export default function Home() {
             )}
           </div>
         </aside>
+
+        <section className="landing-features" aria-label="What the platform includes">
+          {FEATURES.map((f) => (
+            <div key={f.title} className="feature-card">
+              <span className="feature-icon"><Icon name={f.icon} size={20} /></span>
+              <h2 className="feature-title">{f.title}</h2>
+              <p className="feature-desc">{f.desc}</p>
+            </div>
+          ))}
+        </section>
       </main>
 
       <footer className="landing-footer">

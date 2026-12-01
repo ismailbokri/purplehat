@@ -1,0 +1,114 @@
+/* ─── Reset, page background, typography ──────────────────────────────────── */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* JetBrains Mono merges "--", "://" and "!=" into single glyphs. Commands and
+     payloads must show exactly the characters that will run. */
+  font-variant-ligatures: none;
+}
+
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  color: var(--text);
+}
+body { background: var(--black); }
+
+/* data-theme lives on <body>, so <html> would keep the dark page colour and show
+   it in the overscroll area in light mode. */
+html { background: #0a0710; }
+html:has(body[data-theme="light"]) { background: #faf8ff; color-scheme: light; }
+
+/* One soft violet light behind the top of every page. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 520px;
+  pointer-events: none;
+  background: radial-gradient(60% 100% at 50% 0%, var(--ambient), transparent 72%);
+  z-index: 0;
+}
+#root { position: relative; z-index: 1; min-height: 100vh; }
+
+h1, h2, h3, h4 {
+  margin: 0 0 .5em;
+  color: var(--text);
+  line-height: 1.25;
+  letter-spacing: -.012em;
+  text-wrap: balance;
+}
+h1 { font-size: 1.65rem; font-weight: 700; letter-spacing: -.02em; }
+h2 { font-size: 1.25rem; font-weight: 600; }
+h3 { font-size: 1.05rem; font-weight: 600; }
+h4 { font-size: .95rem;  font-weight: 600; }
+
+p { margin: 0 0 .7em; }
+p:last-child { margin-bottom: 0; }
+
+a { color: var(--g-bright); text-decoration: none; }
+a:hover { color: var(--g); text-decoration: underline; text-underline-offset: 3px; }
+
+.muted   { color: var(--text-muted); }
+.small   { font-size: .87em; }
+.mono    { font-family: var(--font-mono); font-size: .87em; }
+.error   { color: var(--err); }
+.success { color: var(--ok); }
+
+/* Failure and success messages read as messages, not just coloured text. */
+p.error, p.success, .auth-error {
+  margin: 12px 0 0;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  font-size: .9rem;
+  overflow-wrap: anywhere;
+}
+.auth-error { color: var(--err); margin: 0; }
+
+::selection { background: var(--primary); color: #fff; }
+
+kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: .8em;
+}
+
+code, pre { font-family: var(--font-mono); }
+input, textarea, select, button { font-variant-ligatures: none; }
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: var(--line-strong) content-box;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--g-dark) content-box; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

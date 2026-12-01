@@ -104,11 +104,17 @@ def _run_exec_thread(
     # Finding Agent: analyze the output of EVERY execution and always emit an
     # explicit verdict — never blank (see classify_output). Runs in this worker
     # thread (not the event loop) because call_llm is blocking.
-    _emit_analysis(emit, command, output, ctx, session)
+    _emit_analysis(
+        emit, command, output, ctx, session,
+        timed_out=bool(result.get("timed_out")),
+    )
     session.pop("sandbox_running", None)
 
 
-def _emit_analysis(emit, command: str, output: str, ctx: Dict[str, str], session: dict) -> None:
+def _emit_analysis(
+    emit, command: str, output: str, ctx: Dict[str, str], session: dict,
+    timed_out: bool = False,
+) -> None:
     """Classify the command output and emit `sandbox_analysis`.
 
     Guarantees a verdict is always emitted, even if classification itself raises
@@ -123,6 +129,7 @@ def _emit_analysis(emit, command: str, output: str, ctx: Dict[str, str], session
             test_description=ctx.get("test_description", ""),
             vuln_attendue=ctx.get("vuln_attendue", ""),
             resultat_attendu=ctx.get("resultat_attendu", ""),
+            timed_out=timed_out,
         )
     except Exception as exc:
         verdict = {

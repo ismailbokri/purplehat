@@ -4,6 +4,8 @@ import { listFindings, createReport, createFinding, reportPdfUrl } from '../api/
 import { getToken } from '../api/client.js';
 import FindingsList from '../components/FindingsList.jsx';
 import ChatPanel from '../components/ChatPanel.jsx';
+import Icon from '../components/Icon.jsx';
+import { PHASE_ICON } from '../utils/phases.js';
 
 /**
  * Reporting module. A dedicated workspace (not just a button): review findings,
@@ -80,6 +82,7 @@ export default function ReportModule() {
   return (
     <div className="module-runner">
       <header className="module-runner-header phase-report">
+        <span className="phase-icon"><Icon name={PHASE_ICON.reporting} size={20} /></span>
         <h2>Reporting</h2>
         <span className="phase-badge">Findings review &amp; report</span>
       </header>
@@ -90,14 +93,15 @@ export default function ReportModule() {
           <div className="workspace-pane">
             <div className="pane-block">
               <div className="sub-card">
-                <div className="row space-between">
-                  <h4>Report</h4>
+                <div className="card-head">
+                  <h4><Icon name="report" />Report</h4>
                   <div className="row">
                     <button className="btn btn-primary" onClick={generate} disabled={busy || isRunning}>
+                      {isRunning && <span className="spinner" />}
                       {isRunning ? 'Generating…' : 'Generate report'}
                     </button>
                     {isComplete && (
-                      <button className="btn" onClick={download}>Download PDF</button>
+                      <button className="btn" onClick={download}><Icon name="download" size={16} />Download PDF</button>
                     )}
                   </div>
                 </div>
@@ -115,13 +119,19 @@ export default function ReportModule() {
               </div>
 
               <div className="sub-card">
-                <h4>Findings ({findings.length})</h4>
-                {loading && <p className="muted">Loading…</p>}
+                <div className="card-head">
+                  <h4><Icon name="flag" />Findings <span className="count">{findings.length}</span></h4>
+                </div>
+                {loading && <p className="loading"><span className="spinner" />Loading findings…</p>}
                 {!loading && findings.length === 0 && (
-                  <p className="muted small">
-                    No findings recorded yet. Record them in the phase modules, or ask the
-                    assistant to propose one from a PoC.
-                  </p>
+                  <div className="empty">
+                    <span className="empty-icon"><Icon name="flag" size={22} /></span>
+                    <h3>No findings recorded yet</h3>
+                    <p>
+                      Record them in the phase modules, or ask the assistant to propose one
+                      from a PoC.
+                    </p>
+                  </div>
                 )}
                 {findings.length > 0 && <FindingsList findings={findings} />}
               </div>
@@ -132,6 +142,7 @@ export default function ReportModule() {
         {/* ── RIGHT: reporting assistant (fixed) ─────────────────────────── */}
         <aside className="workspace-right">
           <div className="workspace-right-head">
+            <span className="assistant-mark"><Icon name="sparkles" size={17} /></span>
             <h3>Reporting Assistant</h3>
           </div>
           <p className="muted small assistant-sub">

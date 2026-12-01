@@ -1,9 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { deleteSession, listSessions } from '../api/sessions.js';
+import { useConfirm } from '../components/ConfirmDialog.jsx';
+import Icon from '../components/Icon.jsx';
 import TopNav from '../components/TopNav.jsx';
 
+function formatDate(iso) {
+  return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+}
+
 export default function SessionList() {
+  const confirm = useConfirm();
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -20,9 +27,11 @@ export default function SessionList() {
   useEffect(() => { load(); }, [load]);
 
   async function handleDelete(s) {
-    const ok = window.confirm(
-      `Delete the session "${s.target}" and all its runs/findings?\n\nThis action is irreversible.`,
-    );
+    const ok = await confirm({
+      title: 'Delete this session?',
+      message: `"${s.target}" and all its runs and findings will be deleted. This action is irreversible.`,
+      confirmLabel: 'Delete session',
+    });
     if (!ok) return;
     setError(null);
     setDeletingId(s.session_id);
@@ -41,48 +50,64 @@ export default function SessionList() {
     <TopNav />
     <div className="page">
       <header className="page-header">
-        <h1 className="glitch" data-text="Pentest sessions">Pentest sessions</h1>
-        <Link to="/sessions/new" className="btn btn-primary">+ New session</Link>
+        <h1>Pentest sessions</h1>
+        <Link to="/sessions/new" className="btn btn-primary"><Icon name="plus" size={17} />New session</Link>
       </header>
 
-      {loading && <p className="muted">Loading…</p>}
+      {loading && <p className="loading"><span className="spinner" />Loading sessions…</p>}
       {error && <p className="error">{error}</p>}
 
       {!loading && !error && sessions.length === 0 && (
         <div className="empty">
-          <p>No sessions yet.</p>
-          <Link to="/sessions/new" className="btn btn-primary">Create the first session</Link>
+          <span className="empty-icon"><Icon name="target" size={24} /></span>
+          <h3>No sessions yet</h3>
+          <p>A session holds one target: its scope, tests, findings and report.</p>
+          <Link to="/sessions/new" className="btn btn-primary"><Icon name="plus" size={17} />Create the first session</Link>
         </div>
       )}
 
       {sessions.length > 0 && (
-        <table className="table table-sessions">
-          <thead>
-            <tr><th>Target</th><th>Status</th><th>Created</th><th>Report</th><th></th></tr>
-          </thead>
-          <tbody>
-            {sessions.map((s) => (
-              <tr key={s.session_id}>
-                <td><Link to={`/sessions/${s.session_id}`}>{s.target}</Link></td>
-                <td><span className={`tag tag-${s.status}`}>{s.status}</span></td>
-                <td className="muted">{s.created_at ? new Date(s.created_at).toLocaleString() : '—'}</td>
-                <td>{s.last_report_pdf_path ? <span className="tag tag-found">PDF available</span> : <span className="muted">—</span>}</td>
-                <td className="row" style={{ justifyContent: 'flex-end', gap: 6 }}>
-                  <Link to={`/sessions/${s.session_id}`} className="btn">Open</Link>
-                  <button
-                    type="button"
-                    className="btn btn-danger"
-                    onClick={() => handleDelete(s)}
-                    disabled={deletingId === s.session_id}
-                    title="Delete session"
-                  >
-                    {deletingId === s.session_id ? '…' : 'Delete'}
-                  </button>
-                </td>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Target</th><th>Status</th><th>Created</th><th>Report</th>
+                <th className="cell-actions" aria-label="Actions" />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {sessions.map((s) => (
+                <tr key={s.session_id}>
+                  <td><Link className="target-link" to={`/sessions/${s.session_id}`}>{s.target}</Link></td>
+                  <td data-label="Status"><span className={`tag tag-${s.status}`}>{s.status}</span></td>
+                  <td data-label="Created" className="muted">{s.created_at ? formatDate(s.created_at) : '—'}</td>
+                  <td data-label="Report">
+                    {s.last_report_pdf_path
+                      ? <span className="tag tag-ready"><Icon name="report" size={13} />PDF available</span>
+                      : <span className="muted">—</span>}
+                  </td>
+                  <td className="cell-actions">
+                    <div className="row-actions">
+                      <Link to={`/sessions/${s.session_id}`} className="btn btn-sm">Open</Link>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-ghost btn-danger"
+                        onClick={() => handleDelete(s)}
+                        disabled={deletingId === s.session_id}
+                        title="Delete session"
+                      >
+                        {deletingId === s.session_id
+                          ? <span className="spinner" />
+                          : <Icon name="trash" size={15} />}
+                        Delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
     </>

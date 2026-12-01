@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { deleteSession, getSession, openSessionSocket } from '../api/sessions.js';
+import { useConfirm } from '../components/ConfirmDialog.jsx';
+import Icon from '../components/Icon.jsx';
 import ThemeToggle from '../components/ThemeToggle.jsx';
 
 /**
@@ -96,6 +98,8 @@ function reducer(state, action) {
 export default function SessionLayout() {
   const { sid } = useParams();
   const navigate = useNavigate();
+  const confirm = useConfirm();
+  const inModule = useLocation().pathname.includes('/modules/');
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -131,9 +135,11 @@ export default function SessionLayout() {
 
   const remove = useCallback(async () => {
     const target = session?.target || 'this session';
-    const ok = window.confirm(
-      `Delete the session "${target}" and all its runs/findings?\n\nThis action is irreversible.`,
-    );
+    const ok = await confirm({
+      title: 'Delete this session?',
+      message: `"${target}" and all its runs and findings will be deleted. This action is irreversible.`,
+      confirmLabel: 'Delete session',
+    });
     if (!ok) return;
     try {
       await deleteSession(sid);
@@ -142,17 +148,21 @@ export default function SessionLayout() {
     } catch (e) {
       setError(e.message);
     }
-  }, [sid, session, navigate]);
+  }, [sid, session, navigate, confirm]);
 
   const ctx = useMemo(() => ({
     sid, session, events, dispatch, refresh,
   }), [sid, session, events, refresh]);
 
-  if (loading) return <div className="page"><p className="muted">Loading…</p></div>;
+  if (loading) return <div className="page"><p className="loading"><span className="spinner" />Loading session…</p></div>;
   if (error) return (
     <div className="page">
       <p className="error">{error}</p>
-      <button className="btn" onClick={() => navigate('/sessions')}>← Back</button>
+      <div className="actions">
+        <button className="btn" onClick={() => navigate('/sessions')}>
+          <Icon name="arrowLeft" size={16} />Back to sessions
+        </button>
+      </div>
     </div>
   );
   if (!session) return null;
@@ -162,29 +172,32 @@ export default function SessionLayout() {
       <div className="session-top">
         <header className="session-header">
           <div className="session-header-left">
-            <Link to="/sessions" className="back-link">← Sessions</Link>
-            <h1 className="session-title glitch" data-text={session.target}>{session.target}</h1>
-            <span className="tag tag-active">{session.status}</span>
+            <Link to="/sessions" className="back-link" aria-label="Back to sessions">
+              <Icon name="arrowLeft" size={16} /><span>Sessions</span>
+            </Link>
+            <h1 className="session-title" title={session.target}>{session.target}</h1>
+            <span className={`tag tag-${session.status}`}>{session.status}</span>
           </div>
-          <nav className="session-nav">
-            <NavLink to="." end>Modules</NavLink>
-            <NavLink to="scope">Scope</NavLink>
-            <NavLink to="findings">Findings</NavLink>
-            <NavLink to="endpoints">Endpoints</NavLink>
-            <NavLink to="report">Report</NavLink>
-          </nav>
           <div className="session-header-right">
             <button
               type="button"
-              className="btn btn-danger"
+              className="btn btn-ghost btn-danger"
               onClick={remove}
               title="Delete session"
+              aria-label="Delete session"
             >
-              Delete
+              <Icon name="trash" size={16} /><span>Delete</span>
             </button>
             <ThemeToggle />
           </div>
         </header>
+        <nav className="session-nav" aria-label="Session">
+          <NavLink to="." end className={({ isActive }) => (isActive || inModule ? 'active' : '')}><Icon name="grid" size={16} />Modules</NavLink>
+          <NavLink to="scope"><Icon name="shield" size={16} />Scope</NavLink>
+          <NavLink to="findings"><Icon name="flag" size={16} />Findings</NavLink>
+          <NavLink to="endpoints"><Icon name="link" size={16} />Endpoints</NavLink>
+          <NavLink to="report"><Icon name="report" size={16} />Report</NavLink>
+        </nav>
       </div>
 
       <main className="session-main">

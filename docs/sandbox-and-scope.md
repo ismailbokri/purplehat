@@ -20,7 +20,7 @@ long-lived Docker container — never on the host.
 ### How it runs (`tools/sandbox_tool.py`)
 
 - `run_command(session_id, command, on_line=…)` → `docker exec -w <workspace>
-  pentest-container bash -lc "cd <workspace> && <command>"`, streaming stdout
+  pentest-container timeout -k 1 30 bash -lc "cd <workspace> && <command>"`, streaming stdout
   line-by-line to the session WebSocket (`sandbox_output` events).
 - `list_files` / `read_file` inspect generated artifacts. Filenames are
   validated (no `..`, no shell metacharacters) before use.
@@ -33,7 +33,12 @@ long-lived Docker container — never on the host.
   filesystem mount beyond the per-session workspace.
 - Network access is limited to `pentest-net` (where your authorized targets
   live). Do **not** attach untrusted or production networks to it.
-- A per-command timeout prevents a runaway process from hanging a session.
+- Every command is stopped after **30 seconds** (`COMMAND_TIMEOUT` in
+  `tools/sandbox_tool.py`). The limit is enforced inside the container, so the
+  process really ends, with a host-side watchdog as a backstop. Output printed
+  before the cut is kept, and a partial run is never reported as "Not
+  Vulnerable". The assistants are told the limit so they suggest commands that
+  fit in it.
 
 > This is isolation suited to a controlled lab against intentionally vulnerable
 > targets. It is not a hardened multi-tenant sandbox — run it on a machine you

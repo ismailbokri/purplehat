@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { listFindings, MODULE_KEYS, MODULE_LABEL } from '../api/sessions.js';
 import FindingsList from '../components/FindingsList.jsx';
+import Icon from '../components/Icon.jsx';
 
 export default function FindingsView() {
   const { sid } = useOutletContext();
@@ -33,7 +34,7 @@ export default function FindingsView() {
   return (
     <div className="findings-view">
       <header className="page-header">
-        <h2>Findings ({findings.length})</h2>
+        <h2>Findings <span className="count">{findings.length}</span></h2>
         <div className="row chip-row">
           <span className="tag tag-found">{counts.found} confirmed</span>
           <span className="tag tag-not_conclusive">{counts.not_conclusive} inconclusive</span>
@@ -62,10 +63,14 @@ export default function FindingsView() {
         </label>
       </div>
 
-      {loading && <p className="muted">Loading…</p>}
+      {loading && <p className="loading"><span className="spinner" />Loading findings…</p>}
       {error && <p className="error">{error}</p>}
       {!loading && !error && findings.length === 0 && (
-        <p className="muted">No findings for this filter.</p>
+        <div className="empty">
+          <span className="empty-icon"><Icon name="flag" size={22} /></span>
+          <h3>No findings for this filter</h3>
+          <p>Record findings from a phase workspace, or choose another filter.</p>
+        </div>
       )}
       {findings.length > 0 && <FindingsList findings={findings} />}
     </div>

@@ -5,15 +5,16 @@ import './index.css';
 import App from './App.jsx';
 import { AuthProvider } from './auth/AuthContext';
 import { ThemeProvider } from './theme/ThemeContext';
-import ThemeToggle from './components/ThemeToggle';
+import { ConfirmProvider } from './components/ConfirmDialog.jsx';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ThemeProvider>
       <BrowserRouter>
         <AuthProvider>
-          <App />
-          <ThemeToggle />
+          <ConfirmProvider>
+            <App />
+          </ConfirmProvider>
         </AuthProvider>
       </BrowserRouter>
     </ThemeProvider>

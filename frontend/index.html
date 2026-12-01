@@ -4,7 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PurpleHat — AI-Assisted Penetration Testing</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎩</text></svg>" />
+    <meta name="theme-color" content="#0a0710" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%237c3aed'/><path d='M10.5 19.5v-7.3c0-1.7 1.2-3 2.9-3.1.9 0 1.7.6 2.6.6s1.7-.6 2.6-.6c1.7.1 2.9 1.4 2.9 3.1v7.3z' fill='%23fff'/><path d='M10.5 15.6h11v2.5h-11z' fill='%235b21b6'/><rect x='6' y='19.5' width='20' height='3.2' rx='1.6' fill='%23fff'/></svg>" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -13,6 +14,14 @@
     />
   </head>
   <body>
+    <script>
+      // Apply the saved theme before first paint so light-mode users do not see
+      // a dark flash. Same key and default as src/theme/ThemeContext.jsx.
+      try {
+        var t = localStorage.getItem('pentest_theme');
+        document.body.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
+      } catch (e) { /* storage blocked: ThemeContext applies the default */ }
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

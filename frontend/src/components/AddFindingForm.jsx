@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { createFinding } from '../api/sessions.js';
+import Icon from './Icon.jsx';
 
 const SEVERITIES = ['Critical', 'High', 'Medium', 'Low', 'Informational'];
 
@@ -48,8 +49,8 @@ export default function AddFindingForm({ sid, phase, defaultEndpoint = '', onRec
 
   if (!open) {
     return (
-      <button className="btn btn-sm" onClick={() => setOpen(true)}>
-        + Add finding
+      <button type="button" className="btn btn-sm" onClick={() => setOpen(true)}>
+        <Icon name="plus" size={15} />Add finding
       </button>
     );
   }
@@ -58,31 +59,27 @@ export default function AddFindingForm({ sid, phase, defaultEndpoint = '', onRec
     <form className="add-finding-form" onSubmit={submit}>
       <div className="aff-row">
         <input
-          className="aff-input"
           placeholder="Finding title *"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           autoFocus
         />
-        <select className="aff-select" value={severity} onChange={(e) => setSeverity(e.target.value)}>
+        <select className="aff-select" aria-label="Severity" value={severity} onChange={(e) => setSeverity(e.target.value)}>
           {SEVERITIES.map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
       </div>
       <input
-        className="aff-input"
         placeholder="Affected endpoint / URL"
         value={endpoint}
         onChange={(e) => setEndpoint(e.target.value)}
       />
       <textarea
-        className="aff-input"
         rows={2}
         placeholder="Evidence / proof-of-concept"
         value={evidence}
         onChange={(e) => setEvidence(e.target.value)}
       />
       <textarea
-        className="aff-input"
         rows={2}
         placeholder="Description / impact"
         value={description}
@@ -93,7 +90,7 @@ export default function AddFindingForm({ sid, phase, defaultEndpoint = '', onRec
         <button type="submit" className="btn btn-sm btn-primary" disabled={saving}>
           {saving ? 'Saving…' : 'Record finding'}
         </button>
-        <button type="button" className="btn btn-sm" onClick={() => { reset(); setOpen(false); }}>
+        <button type="button" className="btn btn-sm btn-ghost" onClick={() => { reset(); setOpen(false); }}>
           Cancel
         </button>
       </div>

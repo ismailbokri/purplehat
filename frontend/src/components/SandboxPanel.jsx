@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { execCommand, listSandboxFiles, readSandboxFile } from '../api/exec.js';
 import { createFinding } from '../api/sessions.js';
+import Icon from './Icon.jsx';
 
 /**
  * Execution & Inspection sandbox (Interface B). The tester runs authorized
@@ -126,6 +127,7 @@ export default function SandboxPanel({
   return (
     <div className="sandbox-panel">
       <div className="sandbox-input">
+        <span className="sandbox-prompt" aria-hidden="true">$</span>
         <textarea
           rows={2}
           value={command}
@@ -133,7 +135,8 @@ export default function SandboxPanel({
           onKeyDown={(e) => {
             if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); }
           }}
-          placeholder="Authorized command — e.g.  curl -s http://juice-shop:3000/rest/products   (Ctrl+Enter to run)"
+          placeholder="Authorized command, e.g. curl -s http://juice-shop:3000/rest/products (Ctrl+Enter to run)"
+          aria-label="Command to run in the sandbox"
           disabled={running}
           spellCheck={false}
           autoCorrect="off"
@@ -141,6 +144,7 @@ export default function SandboxPanel({
           autoComplete="off"
         />
         <button className="btn btn-primary" onClick={run} disabled={running || !command.trim()}>
+          {running ? <span className="spinner" /> : <Icon name="play" size={15} />}
           {running ? 'Running…' : 'Run'}
         </button>
       </div>
@@ -179,8 +183,8 @@ export default function SandboxPanel({
 
       <div className="sandbox-files">
         <div className="row space-between">
-          <span className="muted small">Generated files</span>
-          <button className="btn btn-sm" onClick={refreshFiles}>Refresh</button>
+          <h4>Generated files</h4>
+          <button className="btn btn-sm btn-ghost" onClick={refreshFiles}><Icon name="refresh" size={14} />Refresh</button>
         </div>
         {files.length === 0 ? (
           <p className="muted small">None yet.</p>
@@ -188,8 +192,9 @@ export default function SandboxPanel({
           <ul className="file-list">
             {files.map((f) => (
               <li key={f.name}>
+                <Icon name="report" size={15} />
                 <button className="link-btn" onClick={() => viewFile(f.name)}>{f.name}</button>
-                <span className="muted small"> ({f.size} B)</span>
+                <span className="muted small">{f.size} B</span>
               </li>
             ))}
           </ul>
@@ -200,7 +205,7 @@ export default function SandboxPanel({
         <div className="sandbox-fileview">
           <div className="row space-between">
             <strong>{fileView.name}</strong>
-            <button className="btn btn-sm" onClick={() => setFileView(null)}>Close</button>
+            <button className="btn btn-sm btn-ghost" onClick={() => setFileView(null)}><Icon name="x" size={14} />Close</button>
           </div>
           <div className="terminal">
             <div className="terminal-bar">
@@ -240,7 +245,7 @@ function AnalysisCard({ running, analysis, saveState, onSave, activeTestId, onCl
     return (
       <div className="sandbox-analysis analysis-pending">
         <span className="analysis-title">Finding Agent</span>
-        <span className="analysis-summary">Analyzing output…</span>
+        <p className="analysis-summary"><span className="spinner" />Analyzing output…</p>
       </div>
     );
   }
@@ -292,7 +297,7 @@ function AnalysisCard({ running, analysis, saveState, onSave, activeTestId, onCl
           </span>
         ) : (
           <span className="muted small">
-            No test linked — use <strong>✦ Ask AI</strong> on a test first to attach this verdict to its row.
+            No test linked — use <strong>Ask AI</strong> on a test first to attach this verdict to its row.
           </span>
         )}
       </div>
@@ -304,7 +309,7 @@ function AnalysisCard({ running, analysis, saveState, onSave, activeTestId, onCl
           disabled={saveState === 'saving' || saveState === 'saved'}
         >
           {saveState === 'saving' ? 'Saving…'
-            : saveState === 'saved' ? '✓ Recorded'
+            : saveState === 'saved' ? <><Icon name="check" size={15} />Recorded</>
             : (SAVE_LABEL[analysis.status] || 'Record verdict')}
         </button>
       </div>

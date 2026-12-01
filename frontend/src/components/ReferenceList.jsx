@@ -1,4 +1,5 @@
 import FindingsList from './FindingsList.jsx';
+import Icon from './Icon.jsx';
 
 /**
  * Checklist reference paired with results. In the tester-driven model the
@@ -41,11 +42,11 @@ export default function ReferenceList({ tests, findings = [], onAskAI }) {
               {onAskAI && (
                 <button
                   type="button"
-                  className="btn btn-sm ask-ai-btn"
+                  className="btn btn-sm btn-ai"
                   title="Ask the AI Assistant to produce the command for this test, adapted to this target"
                   onClick={() => onAskAI({ kind: 'test', item: t })}
                 >
-                  ✦ Ask AI
+                  <Icon name="sparkles" size={15} />Ask AI
                 </button>
               )}
             </div>

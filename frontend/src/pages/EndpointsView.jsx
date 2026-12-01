@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { patchEndpoints } from '../api/sessions.js';
 import { parseEndpoints } from '../utils/endpoints.js';
+import Icon from '../components/Icon.jsx';
 
 export default function EndpointsView() {
   const { sid, session, refresh } = useOutletContext();
@@ -50,8 +51,9 @@ export default function EndpointsView() {
           several endpoints at once — separated by space, comma or
           new line. <kbd>Ctrl+Enter</kbd> to add.
         </p>
-        <div className="row">
+        <div className="input-row">
           <textarea
+            className="mono"
             rows={3}
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -61,21 +63,22 @@ export default function EndpointsView() {
                 add();
               }
             }}
-            placeholder=""
+            placeholder="/api/login&#10;/admin"
+            aria-label="Endpoints to add"
           />
           <button className="btn btn-primary" onClick={add} disabled={submitting || !input.trim()}>
-            Add
+            <Icon name="plus" size={16} />Add
           </button>
         </div>
         {error && <p className="error">{error}</p>}
         {endpoints.length === 0 ? (
-          <p className="muted">No custom endpoints yet.</p>
+          <p className="muted endpoints-none">No custom endpoints yet.</p>
         ) : (
           <ul className="chip-list">
             {endpoints.map((e) => (
               <li key={e} className="chip">
                 <span>{e}</span>
-                <button type="button" aria-label="Remove" onClick={() => remove(e)}>×</button>
+                <button type="button" aria-label={`Remove ${e}`} onClick={() => remove(e)}><Icon name="x" size={14} /></button>
               </li>
             ))}
           </ul>
@@ -83,7 +86,7 @@ export default function EndpointsView() {
       </section>
 
       <section className="card">
-        <h3>Discovered endpoints ({discovered.length})</h3>
+        <h3>Discovered endpoints <span className="count">{discovered.length}</span></h3>
         {discovered.length === 0 ? (
           <p className="muted">No endpoints discovered yet. Run the Discovery module to populate them.</p>
         ) : (
